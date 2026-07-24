@@ -1,0 +1,45 @@
+{
+  "name": "ecodrive-app",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "postinstall": "prisma generate",
+    "bootstrap-db": "tsx scripts/bootstrap-db.ts",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "import:employees": "tsx scripts/import-employees.ts",
+    "import:employees:prod": "dotenv -e .env.turso -- tsx scripts/import-employees.ts",
+    "import:readings": "tsx scripts/import-readings.ts",
+    "import:readings:prod": "dotenv -e .env.turso -- tsx scripts/import-readings.ts",
+    "simulate:history": "tsx scripts/simulate-history.ts",
+    "simulate:history:prod": "dotenv -e .env.turso -- tsx scripts/simulate-history.ts",
+    "reset-password": "tsx scripts/reset-password.ts",
+    "reset-password:prod": "dotenv -e .env.turso -- tsx scripts/reset-password.ts"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.17.4",
+    "@prisma/adapter-libsql": "^7.8.0",
+    "@prisma/client": "^7.8.0",
+    "bcryptjs": "^3.0.3",
+    "jose": "^6.2.3",
+    "next": "16.2.10",
+    "prisma": "^7.8.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "dotenv": "^17.4.2",
+    "dotenv-cli": "^11.0.0",
+    "eslint": "^9",
+    "eslint-config-next": "16.2.10",
+    "tsx": "^4.23.0",
+    "typescript": "^5"
+  }
+}

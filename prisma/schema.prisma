@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Employee {
+  id                 Int     @id @default(autoincrement())
+  matricula          String  @unique
+  cpf                String  @unique
+  fullName           String
+  fullNameNormalized String
+  cargo              String?
+  liderancaNome      String?
+  status             String?
+  turno              String?
+
+  passwordHash     String
+  failedLoginCount Int       @default(0)
+  lockedUntil      DateTime?
+  lastLoginAt      DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  consumptionReadings ConsumptionReading[]
+
+  @@index([fullNameNormalized])
+}
+
+model Forklift {
+  id        Int      @id @default(autoincrement())
+  code      String   @unique
+  createdAt DateTime @default(now())
+
+  readings ConsumptionReading[]
+}
+
+model ConsumptionReading {
+  id         Int       @id @default(autoincrement())
+  forkliftId Int
+  forklift   Forklift  @relation(fields: [forkliftId], references: [id])
+  employeeId Int?
+  employee   Employee? @relation(fields: [employeeId], references: [id])
+
+  rawOperatorName String
+
+  recordedAt DateTime
+  turno      String
+  horimetro  Float
+  kwh        Float
+
+  sourceRowId Int @unique
+
+  importedAt DateTime @default(now())
+
+  @@index([employeeId])
+  @@index([forkliftId, recordedAt])
+}
+
+model ImportRun {
+  id                   Int       @id @default(autoincrement())
+  startedAt            DateTime  @default(now())
+  finishedAt           DateTime?
+  employeesUpserted    Int       @default(0)
+  newPasswordsAssigned Int       @default(0)
+  unmatchedRowsJson    String?
+}
