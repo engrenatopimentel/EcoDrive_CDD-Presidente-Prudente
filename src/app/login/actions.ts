@@ -10,6 +10,7 @@ import {
   registerSuccessfulLogin,
   verifyPassword,
 } from "@/lib/auth";
+import { isAllowedToLogin } from "@/lib/ecodrive";
 import { isRateLimited } from "@/lib/rateLimit";
 
 export type LoginState = {
@@ -42,6 +43,10 @@ export async function loginAction(
   const employee = await findEmployeeByLoginIdentifier(identifier);
 
   if (!employee || employee.status !== "ATIVO") {
+    return { error: GENERIC_ERROR };
+  }
+
+  if (!isAllowedToLogin(employee)) {
     return { error: GENERIC_ERROR };
   }
 

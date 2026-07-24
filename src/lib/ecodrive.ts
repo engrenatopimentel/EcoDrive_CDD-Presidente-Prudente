@@ -1,5 +1,4 @@
 import { prisma } from "@/lib/db";
-import { normalizeName } from "@/lib/normalize";
 
 export const OPERATOR_CARGO = "Operador de Empilhadeira";
 
@@ -222,6 +221,7 @@ export type OperatorEcoData = {
   byTurno: TurnoBreakdown[];
   cluster: TurnoCluster | null;
   meta: number | null;
+  periodMeta: number | null;
 };
 
 export async function getOperatorEcoData(
@@ -257,9 +257,10 @@ export async function getOperatorEcoData(
   });
   const cluster = employee ? clusterForEmployee(employee) : null;
 
-  const [clusterRanking, meta] = await Promise.all([
+  const [clusterRanking, meta, periodMeta] = await Promise.all([
     cluster ? getFleetRankingByCluster(month) : null,
     cluster ? getClusterMeta(month, cluster) : Promise.resolve(null),
+    cluster ? getClusterPeriodAverage(cluster) : Promise.resolve(null),
   ]);
 
   const ranking = cluster && clusterRanking ? clusterRanking[cluster].entries : [];
@@ -286,6 +287,7 @@ export async function getOperatorEcoData(
     byTurno,
     cluster,
     meta,
+    periodMeta,
   };
 }
 
@@ -447,6 +449,19 @@ export async function getClusterMeta(
   return average(clusterSessions.map((s) => s.rateKwhPerHour));
 }
 
+/** Média do cluster no período histórico inteiro (abr-jul) — a "meta de
+ * longo prazo", diferente da meta do mês (que é só o mês anterior). */
+export async function getClusterPeriodAverage(
+  cluster: TurnoCluster
+): Promise<number | null> {
+  const operatorsByCluster = await getOperatorsByCluster();
+  const idsInCluster = new Set(operatorsByCluster[cluster].map((op) => op.id));
+  const sessions = (await getAllSessions()).filter((s) =>
+    idsInCluster.has(s.employeeId)
+  );
+  return average(sessions.map((s) => s.rateKwhPerHour));
+}
+
 export type ClusterRanking = {
   meta: number | null;
   entries: FleetRankingEntry[];
@@ -530,23 +545,25 @@ export function isForkliftOperator(employee: { cargo: string | null }): boolean 
   return employee.cargo === OPERATOR_CARGO;
 }
 
-const MANAGER_CARGO_KEYWORDS = ["SUPERVISOR", "GERENTE", "COORDENADOR"];
+/** Cargos exatos (conferidos contra o Cadastro real — sem "de": "Supervisor
+ * Frota", não "Supervisor de Frota") liberados pra ver o painel de gestão.
+ * Match exato, não substring — um "Supervisor de RH" ou "Gerente
+ * Comercial" de outra área NÃO deve ver dados da frota. */
+const MANAGER_CARGOS = new Set([
+  "SUPERVISOR FROTA",
+  "GERENTE OPERAÇÕES",
+  "COORDENADOR OPERAÇÕES",
+  "SUPERVISOR OPERAÇÕES",
+]);
 
-export async function isFleetManager(employee: {
-  fullName: string;
-  cargo: string | null;
-}): Promise<boolean> {
-  const cargo = (employee.cargo ?? "").toUpperCase();
-  if (MANAGER_CARGO_KEYWORDS.some((keyword) => cargo.includes(keyword))) {
-    return true;
-  }
+export function isFleetManager(employee: { cargo: string | null }): boolean {
+  return MANAGER_CARGOS.has((employee.cargo ?? "").toUpperCase());
+}
 
-  const operators = await prisma.employee.findMany({
-    where: { cargo: OPERATOR_CARGO },
-    select: { liderancaNome: true },
-  });
-  const employeeNormalized = normalizeName(employee.fullName);
-  return operators.some(
-    (op) => op.liderancaNome && normalizeName(op.liderancaNome) === employeeNormalized
-  );
+/** Trava de acesso: só quem é operador de empilhadeira ou um dos cargos de
+ * gestão da frota acima pode logar no EcoDrive — os outros ~130
+ * colaboradores do Cadastro (outras áreas) ficam de fora, mesmo com a
+ * senha padrão certa. */
+export function isAllowedToLogin(employee: { cargo: string | null }): boolean {
+  return isForkliftOperator(employee) || isFleetManager(employee);
 }

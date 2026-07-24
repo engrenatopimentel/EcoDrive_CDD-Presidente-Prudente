@@ -1,5 +1,18 @@
 import type { PeriodOverview } from "@/lib/ecodrive";
 
+function metaBadge(current: number | null, meta: number | null) {
+  if (current === null || !meta) return null;
+  const diffPercent = ((current - meta) / meta) * 100;
+  return (
+    <span
+      className={`trend ${diffPercent < 0 ? "is-good" : "is-bad"}`}
+      style={{ marginLeft: 6 }}
+    >
+      {diffPercent < 0 ? "↓" : "↑"} {Math.abs(diffPercent).toFixed(1)}%
+    </span>
+  );
+}
+
 export default function EcoOverviewCard({
   title,
   overview,
@@ -35,14 +48,28 @@ export default function EcoOverviewCard({
         )}
       </div>
 
-      <p className="muted" style={{ marginTop: 10, fontSize: 13 }}>
-        Média do período (abr–jul):{" "}
-        <strong>
-          {overview.periodAverage !== null
-            ? `${overview.periodAverage.toFixed(2)} kWh/h`
-            : "—"}
-        </strong>
-      </p>
+      {(overview.previousAverage !== null || overview.periodAverage !== null) && (
+        <div className="stats-row" style={{ marginTop: 12 }}>
+          {overview.previousAverage !== null && (
+            <div className="stat">
+              <span className="stat-value">
+                {overview.previousAverage.toFixed(2)}
+                {metaBadge(overview.currentAverage, overview.previousAverage)}
+              </span>
+              <span className="stat-label">Meta do mês (mês anterior)</span>
+            </div>
+          )}
+          {overview.periodAverage !== null && (
+            <div className="stat">
+              <span className="stat-value">
+                {overview.periodAverage.toFixed(2)}
+                {metaBadge(overview.currentAverage, overview.periodAverage)}
+              </span>
+              <span className="stat-label">Meta do período (abr–jul)</span>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

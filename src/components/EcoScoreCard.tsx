@@ -1,14 +1,22 @@
 import { CLUSTER_LABELS, TURNO_LABELS, type OperatorEcoData } from "@/lib/ecodrive";
 
+function metaBadge(current: number | null, meta: number | null) {
+  if (current === null || !meta) return null;
+  const diffPercent = ((current - meta) / meta) * 100;
+  return (
+    <span
+      className={`trend ${diffPercent < 0 ? "is-good" : "is-bad"}`}
+      style={{ marginLeft: 6 }}
+    >
+      {diffPercent < 0 ? "↓" : "↑"} {Math.abs(diffPercent).toFixed(1)}%
+    </span>
+  );
+}
+
 export default function EcoScoreCard({ data }: { data: OperatorEcoData }) {
   const trendPercent =
     data.trend !== null && data.previousAverage
       ? (data.trend / data.previousAverage) * 100
-      : null;
-
-  const metaDiffPercent =
-    data.average !== null && data.meta
-      ? ((data.average - data.meta) / data.meta) * 100
       : null;
 
   const turnosComSessoes = data.byTurno.filter((t) => t.sessionsCount > 0);
@@ -41,23 +49,32 @@ export default function EcoScoreCard({ data }: { data: OperatorEcoData }) {
         </p>
       )}
 
-      {data.meta !== null && data.cluster && (
-        <p className="muted" style={{ marginTop: 8, fontSize: 13 }}>
-          Meta ({CLUSTER_LABELS[data.cluster]}, média realizada no mês
-          anterior): <strong>{data.meta.toFixed(2)} kWh/h</strong>
-          {metaDiffPercent !== null && (
-            <span
-              className={`trend ${metaDiffPercent < 0 ? "is-good" : "is-bad"}`}
-              style={{ marginLeft: 8 }}
-            >
-              {metaDiffPercent < 0 ? "↓" : "↑"}{" "}
-              {Math.abs(metaDiffPercent).toFixed(1)}% vs meta
-            </span>
+      {data.cluster && (data.meta !== null || data.periodMeta !== null) && (
+        <div className="stats-row" style={{ marginTop: 14 }}>
+          {data.meta !== null && (
+            <div className="stat">
+              <span className="stat-value">
+                {data.meta.toFixed(2)}
+                {metaBadge(data.average, data.meta)}
+              </span>
+              <span className="stat-label">
+                Meta do mês ({CLUSTER_LABELS[data.cluster]}, mês anterior)
+              </span>
+            </div>
           )}
-        </p>
+          {data.periodMeta !== null && (
+            <div className="stat">
+              <span className="stat-value">
+                {data.periodMeta.toFixed(2)}
+                {metaBadge(data.average, data.periodMeta)}
+              </span>
+              <span className="stat-label">Meta do período (abr–jul)</span>
+            </div>
+          )}
+        </div>
       )}
 
-      <div className="stats-row">
+      <div className="stats-row" style={{ marginTop: 14 }}>
         <div className="stat">
           <span className="stat-value">{data.sessionsCount}</span>
           <span className="stat-label">turnos considerados</span>

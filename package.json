@@ -5,6 +5,7 @@
   "scripts": {
     "postinstall": "prisma generate",
     "bootstrap-db": "tsx scripts/bootstrap-db.ts",
+    "bootstrap-db:prod": "dotenv -e .env.turso -- tsx scripts/bootstrap-db.ts",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

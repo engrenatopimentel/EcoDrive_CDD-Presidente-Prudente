@@ -38,10 +38,8 @@ export default async function DashboardPage({
   const { mes } = await searchParams;
   const month = mes && /^\d{4}-\d{2}$/.test(mes) ? mes : currentMonthStr();
 
-  const [isOperator, isManager] = await Promise.all([
-    Promise.resolve(isForkliftOperator(employee)),
-    isFleetManager(employee),
-  ]);
+  const isOperator = isForkliftOperator(employee);
+  const isManager = isFleetManager(employee);
 
   const [
     operatorData,
